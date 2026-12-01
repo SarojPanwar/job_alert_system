@@ -1,5 +1,4 @@
 from django.test import TestCase
-# from django.test import TestCase
 from alerts.models import JobAlert
 from alerts.services import AlertService
 from companies.models import Company

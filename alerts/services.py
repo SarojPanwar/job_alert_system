@@ -18,7 +18,7 @@ class AlertService:
 
         ]
 
-        text = f"{job.title}{job.skills}".lower()
+        text = f"{job.title}{job.skills}{job.description}".lower()
 
         return any(
             keyword in text
@@ -78,21 +78,26 @@ class AlertService:
         alerts = JobAlert.objects.filter(
             is_active= True
         )
+        notification_count = 0
         for alert in alerts:
             if AlertService.matches_alert(alert,job):
-                Notification.objects.create(
+                notification, created = Notification.objects.get_or_create(
                     user = alert.user,
                     job = job,
                     message=f"New job matching your alert:{job.title}"
                 )
-                send_mail(
-                    subject=f"New job matching your alert:{job.title}",
-                    message=(
-                        f"Job Title:{job.title}\n"
-                        f"Location:{job.location}\n"
-                        f"Apply here:{job.apply_url}"
-                    ),
-                    from_email="noreply@jobalert.com",
-                    recipient_list=[alert.user.email],
-                )
+                if created:
+
+                    notification_count +=1
+                    send_mail(
+                        subject=f"New job matching your alert:{job.title}",
+                        message=(
+                            f"Job Title:{job.title}\n"
+                            f"Location:{job.location}\n"
+                            f"Apply here:{job.apply_url}"
+                        ),
+                        from_email=None,
+                        recipient_list=[alert.user.email],
+                    )
+        return notification_count
     

@@ -5,53 +5,57 @@ from scraper.factory import ScraperFactory
 
 logger = logging.getLogger(__name__)
 class ScraperOrchestrator:
-    def run(self):
+     def run(self):
         companies = Company.objects.filter(is_active=True)
 
         logger.info(
             "Starting job scraping for %d companies",
             companies.count()
         )
+
         for company in companies:
             logger.info(
                 "Starting scraper for %s",
                 company.name
             )
+
             try:
-                
                 scraper = ScraperFactory.get_scraper(company)
                 jobs = scraper.scrape(company)
+
                 if not jobs:
                     logger.warning(
-                        "No jobs returned for %s.skipping deactivation.",
+                        "No jobs returned for %s. Skipping deactivation.",
                         company.name
                     )
                     continue
-                
-                scraped_hashes = JobService.save_jobs(
-                    company,
-                    jobs
-                )
 
-                deactivated_count =JobService.deactivate_missing_jobs(
+                scrape_result = JobService.save_jobs(company, jobs)
+
+                scraped_hashes = scrape_result["scraped_hashes"]
+
+                deactivated_count = JobService.deactivate_missing_jobs(
                     company,
                     scraped_hashes
                 )
-                logger.info(
-                    "Deactivated %d missing jobs for %s",
-                    deactivated_count,
-                    company.name
-                )
 
                 logger.info(
-                    "Successfully scraped %d jobs from %s",
+                    "Scraping summary for %s | Scraped: %d | "
+                    "New: %d | Updated: %d | Deactivated: %d | "
+                    "Notifications: %d",
+                    company.name,
                     len(jobs),
-                    company.name
+                    scrape_result["created_count"],
+                    scrape_result["updated_count"],
+                    deactivated_count,
+                    scrape_result["notification_count"]
                 )
+
             except Exception:
                 logger.exception(
                     "Failed to scrape %s",
                     company.name
                 )
+
         logger.info("Job scraping completed")
-            
+   

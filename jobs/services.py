@@ -7,6 +7,11 @@ class JobService:
     @staticmethod
     def save_jobs(company , jobs):
         scraped_hashes = set()
+
+        created_count = 0
+        updated_count = 0
+        notification_count = 0
+
         for job in jobs:
 
             hash_input = (
@@ -38,9 +43,20 @@ class JobService:
                 },
             )
             if created:
-                AlertService.create_notifications_for_job(job_obj)
-        return scraped_hashes
-    
+                created_count +=1
+                notification_count += (
+                    AlertService.create_notifications_for_job(job_obj)
+                )
+            else:
+                updated_count +=1
+                
+        return {
+            "scraped_hashes": scraped_hashes,
+            "created_count": created_count,
+            "updated_count": updated_count,
+            "notification_count": notification_count
+        }
+
     @staticmethod
     def deactivate_missing_jobs(company,scraped_hashes):
         return Job.objects.filter(
